@@ -4,12 +4,21 @@ on:
   workflow_dispatch:
     inputs:
       allow_large_drop:
-        description: "Allow a large drop in row count after manual review"
+        description: 'Allow a large drop in row count after manual review'
+        required: false
+        default: false
+        type: boolean
+      revision_date:
+        description: 'Optional historical edition YYYY-MM-DD (blank = automatic catch-up)'
+        required: false
+        type: string
+      dry_run:
+        description: 'Validate only; do not write to database'
         required: false
         default: false
         type: boolean
   schedule:
-    - cron: "20 5 * * *"
+    - cron: '20 5 * * *'
 
 permissions:
   contents: read
@@ -21,30 +30,39 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-
+    timeout-minutes: 30
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: '3.11'
           cache: pip
-
       - name: Install dependencies
         run: python -m pip install --upgrade pip && pip install -r requirements.txt
-
       - name: Run tests
         run: pytest -q
-
       - name: Update database
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          REVISION_DATE: ${{ inputs.revision_date }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          ALLOW_LARGE_DROP: ${{ inputs.allow_large_drop }}
         run: |
-          if [ "${{ inputs.allow_large_drop }}" = "true" ]; then
-            python run_parser.py --allow-large-drop
+          args=()
+          if [ "$ALLOW_LARGE_DROP" = "true" ]; then args+=(--allow-large-drop); fi
+          if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          if [ -n "$REVISION_DATE" ]; then
+            args+=(--revision-date "$REVISION_DATE")
           else
-            python run_parser.py
+            args+=(--catch-up)
           fi
+          python run_parser.py "${args[@]}"
+      - name: Upload validation preview
+        if: ${{ inputs.dry_run == true }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: territories-preview
+          path: artifacts/*.csv
+          if-no-files-found: error
