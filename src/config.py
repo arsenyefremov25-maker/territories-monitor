@@ -4,30 +4,20 @@ import os
 from dataclasses import dataclass
 from datetime import date
 
-
-SOURCE_NAME = "Верховна Рада України / zakon.rada.gov.ua"
-SOURCE_PAGE_URL = "https://zakon.rada.gov.ua/laws/show/z0380-25"
-SOURCE_PRINT_URL = "https://zakon.rada.gov.ua/laws/show/z0380-25/print"
-BASE_DOCUMENT_NUMBER = "376"
+# Actual catalogue and attachment URLs are recorded separately in documents.
+SOURCE_NAME = 'Наказ №376 / джерело зазначено в source_page_url та source_file_url'
+SOURCE_PAGE_URL = 'https://zakon.rada.gov.ua/laws/show/z0380-25'
+SOURCE_PRINT_URL = 'https://zakon.rada.gov.ua/laws/show/z0380-25/print'
+BASE_DOCUMENT_NUMBER = '376'
 BASE_DOCUMENT_DATE = date(2025, 2, 28)
 
-CATEGORY_POSSIBLE = "Території можливих бойових дій"
-CATEGORY_ACTIVE = "Території активних бойових дій"
-CATEGORY_OCCUPIED = "Тимчасово окуповані території"
-
-EXPECTED_CATEGORIES = {
-    CATEGORY_POSSIBLE,
-    CATEGORY_ACTIVE,
-    CATEGORY_OCCUPIED,
-}
-
-# Used only for backward compatibility with the former multi-table layout.
+CATEGORY_POSSIBLE = 'Території можливих бойових дій'
+CATEGORY_ACTIVE = 'Території активних бойових дій'
+CATEGORY_OCCUPIED = 'Тимчасово окуповані території'
+EXPECTED_CATEGORIES = {CATEGORY_POSSIBLE, CATEGORY_ACTIVE, CATEGORY_OCCUPIED}
 FALLBACK_CATEGORY_BY_TABLE_INDEX = {
-    1: CATEGORY_POSSIBLE,
-    2: CATEGORY_ACTIVE,
-    3: CATEGORY_ACTIVE,
-    4: CATEGORY_OCCUPIED,
-    5: CATEGORY_OCCUPIED,
+    1: CATEGORY_POSSIBLE, 2: CATEGORY_ACTIVE, 3: CATEGORY_ACTIVE,
+    4: CATEGORY_OCCUPIED, 5: CATEGORY_OCCUPIED,
 }
 
 
@@ -40,15 +30,12 @@ class RuntimeSettings:
 
 
 def load_settings(require_database: bool = False) -> RuntimeSettings:
-    database_url = os.getenv("DATABASE_URL", "").strip() or None
+    database_url = os.getenv('DATABASE_URL', '').strip() or None
     if require_database and not database_url:
-        raise RuntimeError(
-            "Не задано DATABASE_URL. Додайте його до змінних середовища або GitHub Actions Secrets."
-        )
-
+        raise RuntimeError('Не задано DATABASE_URL. Додайте його до змінних середовища або GitHub Actions Secrets.')
     return RuntimeSettings(
         database_url=database_url,
-        min_rows=int(os.getenv("MIN_EXPECTED_ROWS", "5000")),
-        min_previous_ratio=float(os.getenv("MIN_PREVIOUS_ROW_RATIO", "0.65")),
-        request_timeout_seconds=int(os.getenv("REQUEST_TIMEOUT_SECONDS", "60")),
+        min_rows=int(os.getenv('MIN_EXPECTED_ROWS', '5000')),
+        min_previous_ratio=float(os.getenv('MIN_PREVIOUS_ROW_RATIO', '0.65')),
+        request_timeout_seconds=int(os.getenv('REQUEST_TIMEOUT_SECONDS', '60')),
     )
